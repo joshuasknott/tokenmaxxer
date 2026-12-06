@@ -1,56 +1,66 @@
 {
-  "name": "tokenmaxxer",
-  "private": true,
-  "version": "0.1.0",
-  "type": "module",
-  "description": "Local-first public preview for tracking LLM subscription and API usage.",
-  "license": "MIT",
-  "packageManager": "pnpm@10.15.0",
-  "engines": {
-    "node": ">=22 <25"
-  },
-  "scripts": {
-    "dev": "vite",
-    "predev": "node scripts/generate-changelog.mjs",
-    "build": "tsc -b && vite build",
-    "prebuild": "node scripts/generate-changelog.mjs",
-    "preview": "vite preview",
-    "tauri": "tauri",
-    "package:windows": "tauri build --bundles nsis --ci --no-sign --config src-tauri/tauri.dev.conf.json",
-    "package:macos": "tauri build --target universal-apple-darwin --bundles app,dmg --ci --no-sign --config src-tauri/tauri.dev.conf.json",
-    "package:linux": "tauri build --bundles appimage,deb --ci --no-sign --config src-tauri/tauri.dev.conf.json",
-    "release:windows": "tauri build --bundles nsis --ci",
-    "release:macos": "tauri build --target universal-apple-darwin --bundles app,dmg --ci",
-    "release:linux": "tauri build --bundles appimage,deb --ci",
-    "changelog:update": "node scripts/generate-changelog.mjs",
-    "render:product-shot": "tailwindcss -i ./src/index.css -o ./remotion/remotion.css && remotion still remotion/index.tsx TokenMaxxerProductShot public/tokenmaxxer-product-shot.png --overwrite && remotion still remotion/index.tsx TokenMaxxerAddAccountShot public/tokenmaxxer-add-account-shot.png --overwrite && remotion still remotion/index.tsx TokenMaxxerAccountDetailsShot public/tokenmaxxer-account-details-shot.png --overwrite && remotion still remotion/index.tsx TokenMaxxerOpenRouterSetupShot public/tokenmaxxer-openrouter-setup-shot.png --overwrite",
-    "render:hero-demo": "tailwindcss -i ./src/index.css -o ./remotion/remotion.css && remotion render remotion/index.tsx TokenMaxxerHeroDemo public/tokenmaxxer-demo.mp4 --overwrite",
-    "lint": "eslint src eslint.config.js"
-  },
-  "dependencies": {
-    "@tauri-apps/api": "^2.11.1",
-    "@tauri-apps/plugin-process": "^2.3.1",
-    "@tauri-apps/plugin-updater": "^2.11.0",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8",
-    "react-icons": "^5.7.0"
-  },
-  "devDependencies": {
-    "@eslint/js": "^10.0.1",
-    "@remotion/cli": "^4.0.519",
-    "@tauri-apps/cli": "^2.11.4",
-    "@types/react": "^19.2.18",
-    "@types/react-dom": "^19.2.7",
-    "@vitejs/plugin-react": "^6.1.1",
-    "autoprefixer": "^10.5.5",
-    "eslint": "^10.10.0",
-    "globals": "^17.11.0",
-    "postcss": "^8.5.28",
-    "remotion": "^4.0.519",
-    "sql.js": "^1.14.2",
-    "tailwindcss": "^3.4.19",
-    "typescript": "^5.9.3",
-    "typescript-eslint": "^8.68.0",
-    "vite": "^8.2.2"
-  }
+    "name":  "tokenmaxxer",
+    "private":  true,
+    "version":  "0.1.0",
+    "type":  "module",
+    "description":  "Local-first public preview for tracking LLM subscription and API usage.",
+    "license":  "MIT",
+    "packageManager":  "pnpm@10.15.0",
+    "engines":  {
+                    "node":  "\u003e=22 \u003c25"
+                },
+    "scripts":  {
+                    "dev":  "vite",
+                    "predev":  "node scripts/generate-changelog.mjs",
+                    "build":  "tsc -b \u0026\u0026 vite build",
+                    "prebuild":  "node scripts/generate-changelog.mjs",
+                    "preview":  "vite preview",
+                    "tauri":  "tauri",
+                    "package:windows":  "tauri build --bundles nsis --ci --no-sign --config src-tauri/tauri.dev.conf.json",
+                    "package:macos":  "tauri build --target universal-apple-darwin --bundles app,dmg --ci --no-sign --config src-tauri/tauri.dev.conf.json",
+                    "package:linux":  "tauri build --bundles appimage,deb --ci --no-sign --config src-tauri/tauri.dev.conf.json",
+                    "release:windows":  "tauri build --bundles nsis --ci",
+                    "release:macos":  "tauri build --target universal-apple-darwin --bundles app,dmg --ci",
+                    "release:linux":  "tauri build --bundles appimage,deb --ci",
+                    "changelog:update":  "node scripts/generate-changelog.mjs",
+                    "render:product-shot":  "tailwindcss -i ./src/index.css -o ./remotion/remotion.css \u0026\u0026 remotion still remotion/index.tsx TokenMaxxerProductShot public/tokenmaxxer-product-shot.png --overwrite \u0026\u0026 remotion still remotion/index.tsx TokenMaxxerAddAccountShot public/tokenmaxxer-add-account-shot.png --overwrite \u0026\u0026 remotion still remotion/index.tsx TokenMaxxerAccountDetailsShot public/tokenmaxxer-account-details-shot.png --overwrite \u0026\u0026 remotion still remotion/index.tsx TokenMaxxerOpenRouterSetupShot public/tokenmaxxer-openrouter-setup-shot.png --overwrite",
+                    "render:hero-demo":  "tailwindcss -i ./src/index.css -o ./remotion/remotion.css \u0026\u0026 remotion render remotion/index.tsx TokenMaxxerHeroDemo public/tokenmaxxer-demo.mp4 --overwrite",
+                    "lint":  "eslint src eslint.config.js"
+                },
+    "dependencies":  {
+                         "@tauri-apps/api":  "^2.11.1",
+                         "@tauri-apps/plugin-process":  "^2.3.1",
+                         "@tauri-apps/plugin-updater":  "^2.11.0",
+                         "react":  "^19.2.8",
+                         "react-dom":  "^19.2.8",
+                         "react-icons":  "^5.7.0"
+                     },
+    "devDependencies":  {
+                            "@eslint/js":  "^10.0.1",
+                            "@remotion/cli":  "^4.0.519",
+                            "@tauri-apps/cli":  "^2.11.4",
+                            "@types/react":  "^19.2.18",
+                            "@types/react-dom":  "^19.2.7",
+                            "@vitejs/plugin-react":  "^6.1.1",
+                            "autoprefixer":  "^10.5.5",
+                            "eslint":  "^10.10.0",
+                            "globals":  "^17.11.0",
+                            "postcss":  "^8.5.28",
+                            "remotion":  "^4.0.519",
+                            "sql.js":  "^1.14.2",
+                            "tailwindcss":  "^3.4.19",
+                            "typescript":  "^5.9.3",
+                            "typescript-eslint":  "^8.68.0",
+                            "vite":  "^8.3.4"
+                        },
+    "pnpm":  {
+                 "overrides":  {
+                                   "cross-spawn@\u003e=7.0.0 \u003c7.1.2":  "\u003e=7.1.2",
+                                   "fast-uri@\u003e=3.0.0 \u003c3.1.9":  "\u003e=3.1.9",
+                                   "brace-expansion@\u003e=4.0.0 \u003c5.0.12":  "\u003e=5.0.12",
+                                   "source-map-js@\u003e=1.0.0 \u003c1.2.2":  "\u003e=1.2.2",
+                                   "zod@\u003c4.6.6":  "\u003e=4.6.6",
+                                   "ws@\u003e=8.0.0 \u003c8.23.0":  "\u003e=8.23.0"
+                               }
+             }
 }
