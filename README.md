@@ -3,14 +3,15 @@
 [![Quality](https://github.com/joshuasknott/tokenmaxxer/actions/workflows/quality.yml/badge.svg)](https://github.com/joshuasknott/tokenmaxxer/actions/workflows/quality.yml)
 [![MIT License](https://img.shields.io/badge/license-MIT-4b76e5.svg)](LICENSE)
 
-TokenMaxxer is a local-first desktop dashboard for seeing which AI account has
-quota, balance, or budget left. It brings reset windows, token totals, spend,
+Check which AI account still has quota, credit or budget before switching tools. TokenMaxxer runs locally on your desktop. It brings reset windows, token totals, spend,
 credits, refresh health, and local usage history into one board.
 
 [Live site](https://tokenmaxxer-joshuaknotts-projects.vercel.app) ·
 [Download previews](https://github.com/joshuasknott/tokenmaxxer/releases)
 
 ![TokenMaxxer dashboard](public/tokenmaxxer-product-shot.png)
+
+[Supported data sources](#supported-data-sources) · [Privacy and security](#privacy-and-security) · [Run locally](#run-locally) · [Verify a change](#verify-a-change)
 
 ## Why it exists
 
