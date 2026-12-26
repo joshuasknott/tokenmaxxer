@@ -10,16 +10,13 @@ import {
 } from "react-icons/fi";
 import type { ReactNode } from "react";
 import type { AccountConfig, Snapshot } from "../types";
-import { UsageBar } from "./UsageBar";
+import { AccountAvailability } from "./AccountAvailability";
+import { accountSnapshot } from "../lib/availability";
 import { ProviderLogo } from "./ProviderLogo";
 import {
-  availablePercent,
   formatAgo,
-  formatCountdown,
   formatGbp,
-  formatResetClock,
   formatTokens,
-  roundPercent,
 } from "../lib/format";
 import { providerStyle } from "../lib/providerStyle";
 
@@ -33,16 +30,15 @@ interface AccountCardProps {
 
 export function AccountCard({
   account,
-  snapshot,
+  snapshot: candidate,
   onRetry,
   onRemove,
   onClick,
 }: AccountCardProps) {
+  const snapshot = accountSnapshot(account.id, candidate);
   const style = providerStyle(account.provider);
   const stale = snapshot?.isStale ?? false;
   const hasProblem = Boolean(snapshot?.error || stale);
-  const hasWindows = Boolean(snapshot?.windows?.length);
-  const balanceGbp = snapshot?.balanceGbp ?? null;
 
   return (
     <article
@@ -143,26 +139,7 @@ export function AccountCard({
           </div>
         ) : (
           <div className="mt-4 space-y-4">
-            {hasWindows && (
-              <QuotaWindowsSummary
-                windows={snapshot.windows}
-                stale={stale}
-                accent={style.accentBar}
-              />
-            )}
-
-            {!hasWindows && (
-              <CostOnlySummary
-                tokens={formatTokens(snapshot.cost.tokensUsed)}
-                cost={formatGbp(snapshot.cost.estimatedGbp)}
-                stale={stale}
-              />
-            )}
-
-            {balanceGbp !== null && (
-              <KeyValueRow label="API credits balance" value={formatGbp(balanceGbp)} />
-            )}
-
+            <AccountAvailability snapshot={snapshot} accent={style.accentBar} />
           </div>
         )}
       </div>
@@ -170,12 +147,12 @@ export function AccountCard({
       <div className="mt-auto grid grid-cols-[1fr_1fr_auto_auto] items-center gap-0 border-t border-[var(--border)] bg-[var(--bg-elev-2)] text-xs">
         <FooterMetric
           icon={<FiDollarSign className="h-3.5 w-3.5" />}
-          value={snapshot ? formatGbp(snapshot.cost.estimatedGbp) : "-"}
-          label="spent"
+          value={snapshot && !snapshot.error ? formatGbp(snapshot.cost.estimatedGbp) : "-"}
+          label="est. spend"
         />
         <FooterMetric
           icon={<FiLayers className="h-3.5 w-3.5" />}
-          value={snapshot ? formatTokens(snapshot.cost.tokensUsed) : "-"}
+          value={snapshot && !snapshot.error ? formatTokens(snapshot.cost.tokensUsed) : "-"}
           label="tokens"
         />
         <button
@@ -208,82 +185,6 @@ export function AccountCard({
   );
 }
 
-function CostOnlySummary({
-  tokens,
-  cost,
-  stale,
-}: {
-  tokens: string;
-  cost: string;
-  stale: boolean;
-}) {
-  return (
-    <div className={`rounded-md border border-[var(--border)] bg-[var(--bg-elev-2)] p-3 ${stale ? "opacity-75" : ""}`}>
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <div className="text-[11px] font-semibold text-[var(--text-muted)]">
-            Period spend
-          </div>
-          <div className="tnum mt-1 text-xl font-extrabold">{cost}</div>
-        </div>
-        <div>
-          <div className="text-[11px] font-semibold text-[var(--text-muted)]">
-            Tokens
-          </div>
-          <div className="tnum mt-1 text-xl font-extrabold">{tokens}</div>
-        </div>
-      </div>
-      <p className="mt-2 border-t border-[var(--border)] pt-2 text-[11px] leading-relaxed text-[var(--text-faint)]">
-        This provider reports usage or balance data instead of quota reset windows.
-      </p>
-    </div>
-  );
-}
-
-function QuotaWindowsSummary({
-  windows,
-  stale,
-  accent,
-}: {
-  windows: NonNullable<Snapshot["windows"]>;
-  stale: boolean;
-  accent: string;
-}) {
-  return (
-    <section className="space-y-3">
-      {windows.map((window) => {
-        const available = availablePercent(window.usedPercent);
-        return (
-          <div key={window.label} className="space-y-2">
-            <div className="flex items-end justify-between gap-3">
-              <div className="min-w-0">
-                <div className="truncate text-xs font-semibold text-[var(--text-muted)]">
-                  {window.label}
-                </div>
-                <div className="tnum mt-0.5 text-2xl font-extrabold leading-none">
-                  {roundPercent(available)}%
-                  <span className="ml-1 text-[11px] font-semibold text-[var(--text-muted)]">
-                    available
-                  </span>
-                </div>
-              </div>
-              <div className="shrink-0 text-right text-xs">
-                <div className="font-semibold text-[var(--text)]">
-                  {formatCountdown(window.resetsAt)}
-                </div>
-                <div className="mt-0.5 text-[11px] text-[var(--text-muted)]">
-                  {formatResetClock(window.resetsAt)}
-                </div>
-              </div>
-            </div>
-            <UsageBar availablePercent={available} muted={stale} accent={accent} />
-          </div>
-        );
-      })}
-    </section>
-  );
-}
-
 function HealthDot({ snapshot }: { snapshot: Snapshot | null }) {
   const className = !snapshot
     ? "bg-zinc-400"
@@ -306,23 +207,6 @@ function HealthDot({ snapshot }: { snapshot: Snapshot | null }) {
       title={title}
       aria-label={title}
     />
-  );
-}
-
-function KeyValueRow({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-3 border-t border-[var(--border)] pt-3">
-      <span className="text-[11px] font-medium text-[var(--text-muted)]">
-        {label}
-      </span>
-      <span className="tnum text-sm font-bold">{value}</span>
-    </div>
   );
 }
 
