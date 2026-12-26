@@ -1,11 +1,12 @@
 /** Formatting helpers for the dashboard (countdowns, percentages, refresh times). */
 
 /** Format a future ISO timestamp as "in 4h 23m" / "in 3d 11h" style countdown. */
-export function formatCountdown(resetsAtIso: string): string {
+export function formatCountdown(resetsAtIso: string, now = Date.now()): string {
   const target = new Date(resetsAtIso).getTime();
-  const now = Date.now();
+  if (!Number.isFinite(target)) return "Reset unknown";
   const diffMs = target - now;
-  if (diffMs <= 0) return "resets now";
+  if (diffMs <= 0) return "Reset passed · refresh";
+  if (diffMs < 60000) return "resets in <1m";
 
   const totalMinutes = Math.round(diffMs / 60000);
   const days = Math.floor(totalMinutes / 1440);
@@ -17,15 +18,6 @@ export function formatCountdown(resetsAtIso: string): string {
   return `resets in ${minutes}m`;
 }
 
-/** Format a reset timestamp as a short local clock, e.g. "Mon 02:14". */
-export function formatResetClock(resetsAtIso: string): string {
-  const d = new Date(resetsAtIso);
-  const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getDay()];
-  const hh = String(d.getHours()).padStart(2, "0");
-  const mm = String(d.getMinutes()).padStart(2, "0");
-  return `${day} ${hh}:${mm}`;
-}
-
 /** "refreshed 12s ago" / "5m ago" relative-time label. */
 export function formatAgo(timestampMs: number): string {
   const diffSec = Math.round((Date.now() - timestampMs) / 1000);
@@ -35,11 +27,6 @@ export function formatAgo(timestampMs: number): string {
   if (m < 60) return `${m}m ago`;
   const h = Math.floor(m / 60);
   return `${h}h ago`;
-}
-
-/** Round to a whole percent for display. */
-export function roundPercent(n: number): number {
-  return Math.round(n);
 }
 
 /** Format a GBP amount: GBP 1.23, GBP 12, GBP 0.04. Drops pence when large. */
@@ -57,11 +44,20 @@ export function formatTokens(n: number): string {
   return `${Math.round(n)}`;
 }
 
-/**
- * Convert a "used percent" (fraction of window consumed) into an "available
- * percent" -- the UI shows availability, which empties as you consume. 100%
- * available = full bar; 0% available = empty bar.
- */
-export function availablePercent(usedPercent: number): number {
-  return Math.max(0, Math.min(100, 100 - usedPercent));
+export function remainingPercent(used: number | null): number | null {
+  return used !== null && Number.isFinite(used) && used >= 0 && used <= 100
+    ? 100 - used
+    : null;
+}
+
+export function quotaLabel(remaining: number | null): string {
+  if (remaining === null) return "Quota unknown";
+  if (remaining > 0 && remaining < 1) return "<1% remaining";
+  if (remaining > 99 && remaining < 100) return ">99% remaining";
+  return `${Math.round(remaining)}% remaining`;
+}
+
+export function creditLabel(balance?: number | null): string {
+  if (balance == null || !Number.isFinite(balance)) return "Unknown";
+  return balance.toLocaleString("en-GB", { style: "currency", currency: "GBP" });
 }
