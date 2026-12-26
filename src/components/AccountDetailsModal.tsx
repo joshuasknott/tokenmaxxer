@@ -1,22 +1,17 @@
 import { useEffect, useState } from "react";
 import {
   FiAlertTriangle,
-  FiClock,
   FiRefreshCw,
   FiTrash2,
   FiX,
 } from "react-icons/fi";
 import type { AccountConfig, Snapshot, UsageEvent, ModelVendor } from "../types";
 import { getHistory } from "../lib/tauri";
-import { UsageBar } from "./UsageBar";
+import { AccountAvailability } from "./AccountAvailability";
+import { accountSnapshot } from "../lib/availability";
 import { UsageChart } from "./UsageChart";
 import { ProviderLogo } from "./ProviderLogo";
-import {
-  availablePercent,
-  formatCountdown,
-  formatGbp,
-  roundPercent,
-} from "../lib/format";
+import { quotaLabel, remainingPercent } from "../lib/format";
 import { providerStyle, vendorDot } from "../lib/providerStyle";
 
 interface AccountDetailsModalProps {
@@ -30,12 +25,13 @@ interface AccountDetailsModalProps {
 
 export function AccountDetailsModal({
   account,
-  snapshot,
+  snapshot: candidate,
   onClose,
   onRetry,
   onRemove,
   historyOverride,
 }: AccountDetailsModalProps) {
+  const snapshot = accountSnapshot(account.id, candidate);
   const style = providerStyle(account.provider);
   const stale = snapshot?.isStale ?? false;
 
@@ -139,98 +135,14 @@ export function AccountDetailsModal({
             </div>
           )}
 
-          {/* API Balance Info (DeepSeek) */}
-          {snapshot?.balanceGbp !== undefined && snapshot?.balanceGbp !== null && (
-            <div className="flex items-center justify-between rounded-lg border border-[var(--border)] bg-[var(--bg-elev-2)] p-4">
-              <div>
-                <span className="block text-xs font-semibold text-[var(--text-muted)]">API Credits Balance</span>
-                <span className="text-[11px] text-[var(--text-faint)]">Prepaid developer credits</span>
-              </div>
-              <span className="tnum text-2xl font-extrabold text-[var(--text)]">
-                {formatGbp(snapshot.balanceGbp)}
-              </span>
-            </div>
-          )}
-
-          {/* Quota Windows Section */}
-          {snapshot?.windows && snapshot.windows.length > 0 && (
-            <div className="space-y-3">
-              <h3 className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-faint)]">Quota Windows</h3>
-              <div className="space-y-4">
-                {snapshot.windows.map((w) => {
-                  const avail = availablePercent(w.usedPercent);
-                  return (
-                    <div key={w.label} className="space-y-3 rounded-lg border border-[var(--border)] bg-[var(--bg-elev)] p-4">
-                      <div className="flex items-baseline justify-between text-sm font-semibold">
-                        <span className="text-[var(--text)]">{w.label}</span>
-                        <span className="tnum font-bold text-[var(--text)]">
-                          {roundPercent(avail)}% available ({roundPercent(w.usedPercent)}% used)
-                        </span>
-                      </div>
-
-                      <UsageBar availablePercent={avail} muted={stale} accent={style.accentBar} />
-
-                      <div className="flex flex-wrap items-center justify-between gap-y-1 text-xs text-[var(--text-muted)]">
-                        <span className="flex items-center gap-1.5">
-                          <FiClock className="h-3.5 w-3.5" />
-                          <span className="font-medium">{formatCountdown(w.resetsAt)}</span>
-                        </span>
-                        <span className="font-medium">Resets on: {new Date(w.resetsAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</span>
-                      </div>
-
-                      {/* Per-model breakdown if available */}
-                      {w.models && w.models.length > 0 && (() => {
-                        const vendorOrder: ModelVendor[] = ["gemini", "claude", "gpt", "other"];
-                        const vendorDisplayNames: Record<ModelVendor, string> = {
-                          gemini: "Gemini",
-                          claude: "Claude",
-                          gpt: "GPT",
-                          other: "Other",
-                        };
-                        const grouped = w.models.reduce<Record<ModelVendor, typeof w.models>>((acc, m) => {
-                          if (!acc[m.vendor]) acc[m.vendor] = [];
-                          acc[m.vendor].push(m);
-                          return acc;
-                        }, {} as Record<ModelVendor, typeof w.models>);
-
-                        return (
-                          <div className="mt-4 space-y-2 border-t border-[var(--border)] pt-3">
-                            <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-faint)]">Model & Vendor Breakdown</span>
-                            <div className="grid gap-2 sm:grid-cols-2">
-                              {vendorOrder.map((vendor) => {
-                                const modelsInGroup = grouped[vendor] || [];
-                                if (modelsInGroup.length === 0) return null;
-                                return (
-                                  <div key={vendor} className="space-y-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-elev-2)] p-2.5">
-                                    <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text)]">
-                                      <span className={`h-2 w-2 rounded-full shrink-0 ${vendorDot(vendor)}`} />
-                                      {vendorDisplayNames[vendor]}
-                                    </span>
-                                    <div className="space-y-1.5 pl-3.5">
-                                      {modelsInGroup.map((m) => {
-                                        const mAvail = m.usedPercent === null ? null : availablePercent(m.usedPercent);
-                                        return (
-                                          <div key={m.modelId} className="flex justify-between items-center text-xs">
-                                            <span className="font-medium text-[var(--text-muted)]">{m.label}</span>
-                                            <span className="font-semibold text-[var(--text)]">
-                                              {mAvail === null ? "No usage limit" : `${roundPercent(mAvail)}% left`}
-                                            </span>
-                                          </div>
-                                        );
-                                      })}
-                                    </div>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        );
-                      })()}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+          {snapshot ? (
+            <AccountAvailability
+              snapshot={snapshot}
+              accent={style.accentBar}
+              renderModels={renderModels}
+            />
+          ) : (
+            <p className="text-xs">Waiting for first local sync</p>
           )}
 
           {/* Historical Usage Section */}
@@ -324,4 +236,55 @@ function ModalHealthDot({ snapshot }: { snapshot: Snapshot | null }) {
         : "Fresh data";
 
   return <span className={`h-2.5 w-2.5 rounded-full ${className}`} title={title} />;
+}
+
+function renderModels(w: Snapshot["windows"][number], now: number, windowExpired: boolean) {
+  if (!w.models?.length) return null;
+  const vendorOrder: ModelVendor[] = ["gemini", "claude", "gpt", "other"];
+  const vendorDisplayNames: Record<ModelVendor, string> = {
+    gemini: "Gemini",
+    claude: "Claude",
+    gpt: "GPT",
+    other: "Other",
+  };
+  const grouped = w.models.reduce<Record<ModelVendor, typeof w.models>>((acc, m) => {
+    if (!acc[m.vendor]) acc[m.vendor] = [];
+    acc[m.vendor].push(m);
+    return acc;
+  }, {} as Record<ModelVendor, typeof w.models>);
+
+  return (
+    <div className="mt-4 space-y-2 border-t border-[var(--border)] pt-3">
+      <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--text-faint)]">Model & Vendor Breakdown</span>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {vendorOrder.map((vendor) => {
+          const modelsInGroup = grouped[vendor] || [];
+          if (modelsInGroup.length === 0) return null;
+          return (
+            <div key={vendor} className="space-y-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-elev-2)] p-2.5">
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text)]">
+                <span className={`h-2 w-2 rounded-full shrink-0 ${vendorDot(vendor)}`} />
+                {vendorDisplayNames[vendor]}
+              </span>
+              <div className="space-y-1.5 pl-3.5">
+                {modelsInGroup.map((m) => {
+                  const reset = Date.parse(m.resetTime ?? "");
+                  const expired = Number.isFinite(reset) ? reset <= now : windowExpired;
+                  const mAvail = expired ? null : remainingPercent(m.usedPercent);
+                  return (
+                    <div key={m.modelId} className="flex justify-between items-center text-xs">
+                      <span className="font-medium text-[var(--text-muted)]">{m.label}</span>
+                      <span className="font-semibold text-[var(--text)]">
+                        {quotaLabel(mAvail)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
 }

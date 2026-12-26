@@ -87,7 +87,7 @@ export interface Snapshot {
   balanceGbp?: number | null;
   /** True when the last fetch failed and this is a cached/last-good value. */
   isStale: boolean;
-  /** Present when fetch failed and no prior snapshot exists. */
+  /** A failed refresh may include cached values when isStale is true. */
   error: string | null;
 }
 

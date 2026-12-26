@@ -5,7 +5,9 @@ updates:
     schedule:
       interval: weekly
     groups:
+      # Review compiler/parser and CSS migrations separately from routine updates.
       frontend-dependencies:
+        update-types: ["minor", "patch"]
         patterns:
           - "*"
     open-pull-requests-limit: 5

@@ -94,29 +94,22 @@ impl DeepSeekProvider {
             ));
         }
 
-        let mut balance_gbp = 0.0;
-        let mut currency_label = "USD";
-        if let Some(info) = payload.balance_infos.first() {
-            if let Ok(val) = info.total_balance.parse::<f64>() {
-                currency_label = &info.currency;
-                if info.currency == "CNY" {
-                    balance_gbp = val * CNY_TO_GBP;
-                } else {
-                    balance_gbp = val * USD_TO_GBP;
-                }
-            }
-        }
+        let info = payload.balance_infos.first();
+        let balance_gbp = info.and_then(|i| convert_balance(&i.currency, &i.total_balance));
 
         let now = Utc::now();
         Ok(Snapshot {
             account_id: account_id.to_string(),
             timestamp: now.timestamp_millis(),
-            plan_name: Some(format!("Pay-as-you-go ({currency_label})")),
+            plan_name: Some(match info {
+                Some(i) if balance_gbp.is_some() => format!("Pay-as-you-go ({})", i.currency),
+                _ => "Pay-as-you-go".into(),
+            }),
             account_detail: Some("DeepSeek Account".into()),
             provider_kind: Some("deepseek".into()),
             windows: vec![],
             cost: CostEstimate::default(),
-            balance_gbp: Some(balance_gbp),
+            balance_gbp,
             is_stale: false,
             error: None,
         })
@@ -139,5 +132,32 @@ impl Provider for DeepSeekProvider {
         let key = Self::parse_creds(creds)?;
         let snapshot = self.fetch_balance(&key, account_id).await?;
         Ok(FetchResult::snapshot_only(snapshot))
+    }
+}
+
+fn convert_balance(currency: &str, amount: &str) -> Option<f64> {
+    let rate = match currency {
+        "USD" => USD_TO_GBP,
+        "CNY" => CNY_TO_GBP,
+        _ => return None,
+    };
+    amount
+        .parse::<f64>()
+        .ok()
+        .filter(|v| v.is_finite())
+        .map(|v| v * rate)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn distinguish_zero_from_unknown_balance() {
+        assert_eq!(convert_balance("USD", "0"), Some(0.0));
+        assert_eq!(convert_balance("CNY", "1"), Some(CNY_TO_GBP));
+        assert_eq!(convert_balance("USD", "NaN"), None);
+        assert_eq!(convert_balance("USD", ""), None);
+        assert_eq!(convert_balance("unknown", "1"), None);
     }
 }
