@@ -61,9 +61,10 @@ impl OpenRouterProvider {
         let total_credits = credits
             .as_ref()
             .and_then(|v| number_at(v, &["data", "total_credits"]));
-        let total_usage = credits
+        let account_usage = credits
             .as_ref()
-            .and_then(|v| number_at(v, &["data", "total_usage"]))
+            .and_then(|v| number_at(v, &["data", "total_usage"]));
+        let total_usage = account_usage
             .or_else(|| {
                 key_status
                     .as_ref()
@@ -74,8 +75,7 @@ impl OpenRouterProvider {
         let key_remaining = key_status
             .as_ref()
             .and_then(|v| number_at(v, &["data", "limit_remaining"]));
-        let balance_usd =
-            key_remaining.or_else(|| total_credits.map(|credits| (credits - total_usage).max(0.0)));
+        let balance_usd = remaining_credits(key_remaining, total_credits, account_usage);
 
         let label = key_status
             .as_ref()
@@ -92,6 +92,14 @@ impl OpenRouterProvider {
             balance_usd.map(usd_to_gbp),
         ))
     }
+}
+
+fn remaining_credits(key: Option<f64>, total: Option<f64>, usage: Option<f64>) -> Option<f64> {
+    key.or_else(|| {
+        total
+            .zip(usage)
+            .map(|(credits, used)| (credits - used).max(0.0))
+    })
 }
 
 #[async_trait]
@@ -116,6 +124,13 @@ impl Provider for OpenRouterProvider {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn account_credits_require_account_usage_unless_key_remaining_is_reported() {
+        assert_eq!(remaining_credits(None, Some(10.0), None), None);
+        assert_eq!(remaining_credits(None, Some(10.0), Some(2.0)), Some(8.0));
+        assert_eq!(remaining_credits(Some(0.0), Some(10.0), None), Some(0.0));
+    }
 
     #[test]
     fn parse_creds_accepts_management_key_field() {

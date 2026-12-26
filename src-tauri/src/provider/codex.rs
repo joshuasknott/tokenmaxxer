@@ -271,10 +271,10 @@ fn payload_to_snapshot(
 
     if let Some(details) = &payload.rate_limit {
         if let Some(w) = &details.primary_window {
-            windows.push(window_from("5-hour window".into(), w, now));
+            windows.extend(window_from("5-hour window".into(), w, now));
         }
         if let Some(w) = &details.secondary_window {
-            windows.push(window_from("Weekly window".into(), w, now));
+            windows.extend(window_from("Weekly window".into(), w, now));
         }
     }
     apply_weekly_cap_to_five_hour_window(&mut windows);
@@ -308,7 +308,11 @@ fn payload_to_snapshot(
     }
 }
 
-fn window_from(label: String, w: &RateLimitWindowSnapshot, now: DateTime<Utc>) -> UsageWindow {
+fn window_from(
+    label: String,
+    w: &RateLimitWindowSnapshot,
+    now: DateTime<Utc>,
+) -> Option<UsageWindow> {
     // Prefer the absolute reset_at (unix seconds) when present; otherwise
     // derive from reset_after_seconds relative to now.
     let resets_at = w
@@ -319,13 +323,14 @@ fn window_from(label: String, w: &RateLimitWindowSnapshot, now: DateTime<Utc>) -
                 .and_then(|s| now.checked_add_signed(chrono::Duration::seconds(s as i64)))
         })
         .unwrap_or(now);
-    UsageWindow {
+    let used_percent = w.used_percent.filter(|p| (0.0..=100.0).contains(p))?;
+    Some(UsageWindow {
         label,
-        used_percent: w.used_percent.unwrap_or(0.0).clamp(0.0, 100.0),
+        used_percent,
         limit_window_seconds: w.limit_window_seconds,
         resets_at,
         models: Vec::<ModelQuota>::new(),
-    }
+    })
 }
 
 fn capitalize(s: &str) -> String {
@@ -339,6 +344,18 @@ fn capitalize(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn missing_usage_does_not_report_full_quota() {
+        let payload = serde_json::from_str(
+            r#"{"rate_limit":{"primary_window":{},"secondary_window":{"used_percent":0}}}"#,
+        )
+        .unwrap();
+        let snapshot = payload_to_snapshot("account", "", payload);
+        assert_eq!(snapshot.windows.len(), 1);
+        assert_eq!(snapshot.windows[0].label, "Weekly window");
+        assert_eq!(snapshot.windows[0].used_percent, 0.0);
+    }
 
     #[test]
     fn parse_creds_full_auth_json() {
